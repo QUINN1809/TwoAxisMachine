@@ -136,6 +136,22 @@ void assert_failed(uint8_t* file, uint32_t line)
 
 #endif
 
+void GPIO_Init()
+{
+  // Enable clock
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+
+  // Init GPIO object
+  GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
+  GPIO_InitStruct_1.Pin = GPIO_PIN_8;
+  GPIO_InitStruct_1.Mode = GPIO_MODE_OUTPUT_PP; //Push-Pull output, meaning the pin supplies 3.3V and 0V
+  GPIO_InitStruct_1.Pull = GPIO_NOPULL; //No internal pullup/down for output
+  GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
+
+  // Push GPIO configuration
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_1);
+}
+
 /**
   * @}
   */ /* End of MicrosteppingMotor_Example */
