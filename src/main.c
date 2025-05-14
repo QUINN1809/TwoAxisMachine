@@ -73,6 +73,9 @@
   #error "Please define "NUCLEO_USE_USART" in "stm32fxxx_x-nucleo-ihm02a1.h"!"
 #endif
 
+void GPIO_Switch_Init();
+void GPIO_LED_Init();
+
 /**
   * @}
   */ /* End of ExampleTypes */
@@ -87,6 +90,10 @@ int main(void)
   
   /* X-NUCLEO-IHM02A1 initialization */
   BSP_Init();
+
+  /* GPIO initializations */
+  GPIO_LED_Init();
+  GPIO_Switch_Init();
   
 #ifdef NUCLEO_USE_USART
   /* Transmit the initial message to the PC via UART */
@@ -136,7 +143,23 @@ void assert_failed(uint8_t* file, uint32_t line)
 
 #endif
 
-void GPIO_Init()
+void GPIO_Switch_Init()
+{
+  // Enable clock
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+
+  // Init GPIO object
+  GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
+  GPIO_InitStruct_1.Pin = GPIO_PIN_8;
+  GPIO_InitStruct_1.Mode = GPIO_MODE_INPUT; //Push-Pull output, meaning the pin supplies 3.3V and 0V
+  GPIO_InitStruct_1.Pull = GPIO_PULLDOWN; //No internal pullup/down for output
+  GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
+
+  // Push GPIO configuration
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
+}
+
+void GPIO_LED_Init()
 {
   // Enable clock
   __HAL_RCC_GPIOA_CLK_ENABLE();
