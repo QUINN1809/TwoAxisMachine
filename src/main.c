@@ -94,8 +94,6 @@ int main(void)
   /* GPIO initializations */
   GPIO_LED_Init();
   GPIO_Switch_Init();
-
-  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
   
 #ifdef NUCLEO_USE_USART
   /* Transmit the initial message to the PC via UART */
@@ -119,7 +117,9 @@ int main(void)
   /* Infinite loop */
   while (1)
   {
-    USART_Transmit(&huart2, (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8)) ? "HIGH\n\r" : "LOW\n\r");
+    uint8_t LED_State = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, !LED_State);
+    USART_Transmit(&huart2, LED_State ? "HIGH\n\r" : "LOW\n\r");
 
     /* Check if any Application Command for L6470 has been entered by USART */
     USART_CheckAppCmd();
