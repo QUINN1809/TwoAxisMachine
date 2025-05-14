@@ -117,8 +117,7 @@ int main(void)
   /* Infinite loop */
   while (1)
   {
-    uint8_t state = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
-    USART_Transmit(&huart2, state + "0");
+    USART_Transmit(&huart2, (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8)) ? "HIGH\n\r" : "LOW\n\r");
 
     /* Check if any Application Command for L6470 has been entered by USART */
     USART_CheckAppCmd();
