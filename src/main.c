@@ -94,6 +94,8 @@ int main(void)
   /* GPIO initializations */
   GPIO_LED_Init();
   GPIO_Switch_Init();
+
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
   
 #ifdef NUCLEO_USE_USART
   /* Transmit the initial message to the PC via UART */
