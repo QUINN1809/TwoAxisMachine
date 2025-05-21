@@ -114,8 +114,10 @@ int main(void)
 	/*Initialize the motor parameters */
 	Motor_Param_Reg_Init();
   
-  int count = 0;
+  /* Initialize LED State variable*/
   bool LED_State = HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_8);
+
+  USART_Transmit(&huart2, "TEST\n\r");
 
   /* Infinite loop */
   while (1)
@@ -127,7 +129,6 @@ int main(void)
     {
       HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
       msg = "/";
-      count++;
     }
     else if(LED_State && !temp)
     {
