@@ -95,7 +95,10 @@ int main(void)
   /* GPIO initializations */
   GPIO_LED_Init();
   GPIO_Switch_Init();
+
+  /* Exercise 5.2
   GPIO_IT_Init();
+  */
   
 #ifdef NUCLEO_USE_USART
   /* Transmit the initial message to the PC via UART */
