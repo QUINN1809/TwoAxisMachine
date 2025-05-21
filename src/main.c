@@ -144,7 +144,7 @@ int main(void)
       msg = "_";
     }
 
-    USART_Transmit(&huart2, msg);
+    //USART_Transmit(&huart2, msg);
     LED_State = temp;
 
     /* Check if any Application Command for L6470 has been entered by USART */
