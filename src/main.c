@@ -117,36 +117,24 @@ int main(void)
   /* Initialize LED State variable*/
   bool LED_State = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
 
-  USART_Transmit(&huart2, "TEST\n\r");
-
   /* Infinite loop */
   while (1)
   {
+
+    /* Exercise 5.1
+
     bool temp = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
-    char msg;
 
     if (!LED_State && temp)
     {
       HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
       HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-      msg = "/";
-    }
-    else if(LED_State && !temp)
-    {
-      msg = "\\";
-    }
-    else if(LED_State && temp)
-    {
-      msg = "=";
-    }
-    else if(!LED_State && !temp)
-    {
-      msg = "_";
     }
 
-    USART_Transmit(&huart2, msg);
     LED_State = temp;
-
+    
+    */
+  
     /* Check if any Application Command for L6470 has been entered by USART */
     USART_CheckAppCmd();
   }
@@ -203,6 +191,22 @@ void GPIO_LED_Init()
 
   // Push GPIO configuration
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_1);
+}
+
+void GPIO_IT_Init()
+{
+  // Enable clock
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+
+  // Init GPIO object
+  GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
+  GPIO_InitStruct_1.Pin = GPIO_PIN_10;
+  GPIO_InitStruct_1.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct_1.Pull = GPIO_NOPULL; //No internal pullup/down for output
+  GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
+
+  // Push GPIO configuration
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
 }
 
 /**
