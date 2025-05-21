@@ -128,11 +128,11 @@ int main(void)
     if (!LED_State && temp)
     {
       HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
+      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
       msg = "/";
     }
     else if(LED_State && !temp)
     {
-      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
       msg = "\\";
     }
     else if(LED_State && temp)
@@ -144,7 +144,7 @@ int main(void)
       msg = "_";
     }
 
-    //USART_Transmit(&huart2, msg);
+    USART_Transmit(&huart2, msg);
     LED_State = temp;
 
     /* Check if any Application Command for L6470 has been entered by USART */
