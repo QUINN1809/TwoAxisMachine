@@ -114,12 +114,38 @@ int main(void)
 	/*Initialize the motor parameters */
 	Motor_Param_Reg_Init();
   
+  bool LED_State = HAL_GPIO_ReadPin(GPIO?, GPIO_PIN_?);
+
   /* Infinite loop */
   while (1)
   {
+    bool temp = HAL_GPIO_ReadPin(GPIO?, GPIO_PIN_?);
+
+    if (!LED_State && temp)
+    {
+      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
+      USART_Transmit(&huart2, "/");
+    }
+    else if(LED_State && !temp)
+    {
+      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+      USART_Transmit(&huart2, "\\");
+    }
+    else if(LED_State && temp)
+    {
+      USART_Transmit(&huart2, "=");
+    }
+    else if(!LED_State && !temp)
+    {
+      USART_Transmit(&huart2, "_");
+    }
+
+    LED_State = temp;
+    /*
     bool LED_State = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, !LED_State);
     USART_Transmit(&huart2, LED_State ? "HIGH\n\r" : "LOW\n\r");
+    */
 
     /* Check if any Application Command for L6470 has been entered by USART */
     USART_CheckAppCmd();
