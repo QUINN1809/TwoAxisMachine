@@ -75,6 +75,7 @@
 
 void GPIO_Switch_Init();
 void GPIO_LED_Init();
+void GPIO_IT_Init();
 
 /**
   * @}
@@ -94,6 +95,7 @@ int main(void)
   /* GPIO initializations */
   GPIO_LED_Init();
   GPIO_Switch_Init();
+  GPIO_IT_Init();
   
 #ifdef NUCLEO_USE_USART
   /* Transmit the initial message to the PC via UART */
@@ -132,7 +134,7 @@ int main(void)
     }
 
     LED_State = temp;
-    
+
     */
   
     /* Check if any Application Command for L6470 has been entered by USART */
