@@ -38,18 +38,20 @@
 #include "example_usart.h"
 #include "xnucleoihm02a1.h"
 
-//#define MICROSTEPPING_MOTOR_EXAMPLE        //!< Uncomment to performe the standalone example
+#define TIGHT_POLL
+
 #define MICROSTEPPING_MOTOR_USART_EXAMPLE    //!< Uncomment to performe the USART example
+//#define MICROSTEPPING_MOTOR_EXAMPLE        //!< Uncomment to performe the standalone example
 #if ((defined (MICROSTEPPING_MOTOR_EXAMPLE)) && (defined (MICROSTEPPING_MOTOR_USART_EXAMPLE)))
   #error "Please select an option only!"
 #elif ((!defined (MICROSTEPPING_MOTOR_EXAMPLE)) && (!defined (MICROSTEPPING_MOTOR_USART_EXAMPLE)))
   #error "Please select an option!"
 #endif
+
 #if (defined (MICROSTEPPING_MOTOR_USART_EXAMPLE) && (!defined (NUCLEO_USE_USART)))
   #error "Please define "NUCLEO_USE_USART" in "stm32fxxx_x-nucleo-ihm02a1.h"!"
 #endif
 
-volatile uint8_t motorStatus[NUM_MOTORS] = {MOTOR_STOP};
 volatile uint8_t switchStatus[NUM_SWITCHES] = {SW_INACTIVE};
 
 int main(void)
@@ -123,41 +125,35 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
   {
     /* xMAX Limit Switch */
     case GPIO_PIN_7:
-      if(motorStatus[MOTOR_xAXIS] != MOTOR_REVERSE)
-      {
-        switchStatus[SW_xMAX] = SW_ACTIVE;
-      }
+      switchStatus[SW_xMAX] = SW_ACTIVE;
       break;
+
     /* xMIN Limit Switch */
     case GPIO_PIN_2:
-      if(motorStatus[MOTOR_xAXIS] != MOTOR_FORWARD)
-      {
-        switchStatus[SW_xMIN] = SW_ACTIVE;
-      }
+      switchStatus[SW_xMIN] = SW_ACTIVE;
       break;
+
     /* yMAX Limit Switch */
     case GPIO_PIN_3:
-      if(motorStatus[MOTOR_yAXIS] != MOTOR_REVERSE)
-      {
-        switchStatus[SW_yMAX] = SW_ACTIVE;
-      }
+      switchStatus[SW_yMAX] = SW_ACTIVE;
       break;
+
     /* yMIN Limit Switch */
     case GPIO_PIN_10:
-      if(motorStatus[MOTOR_yAXIS] != MOTOR_FORWARD)
-      {
-        switchStatus[SW_yMIN] = SW_ACTIVE;
-      }
+      switchStatus[SW_yMIN] = SW_ACTIVE;
 
       HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
       HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
       break;
+
     case GPIO_PIN_13:
       BSP_EmergencyStop();
       break;
+
     case L6470_nBUSY_SYNC_GPIO_PIN:
       BSP_L6470_BusySynchEventManager();
       break;
+
     case L6470_nFLAG_GPIO_PIN:
       BSP_L6470_FlagEventManager();
       break;
@@ -169,23 +165,19 @@ void Motor_Status_Handler(uint8_t swNum)
   switch(swNum)
   {
     case SW_xMAX:
-      /* Go to the left */
-      motorStatus[MOTOR_xAXIS] = MOTOR_REVERSE;
+      L6470_HardStop(MOTOR_xAXIS);
       break;
 
     case SW_xMIN:
-      /* Go to the right */
-      motorStatus[MOTOR_xAXIS] = MOTOR_FORWARD;
+      L6470_HardStop(MOTOR_xAXIS);
       break;
 
     case SW_yMAX:
-      /* Go down */
-      motorStatus[MOTOR_yAXIS] = MOTOR_REVERSE;
+      L6470_HardStop(MOTOR_yAXIS);
       break;
 
     case SW_yMIN:
-      /* Go up */
-      motorStatus[MOTOR_yAXIS] = MOTOR_FORWARD;
+      L6470_HardStop(MOTOR_yAXIS);
       break;
 
     default:
