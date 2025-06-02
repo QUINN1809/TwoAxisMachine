@@ -32,6 +32,7 @@
   ******************************************************************************
   */
 
+#include "main.h"
 #include "example.h"
 #include "example_usart.h"
 #include "params.h"
@@ -260,31 +261,6 @@ uint32_t pow(uint8_t base, uint8_t exponent)
     power *= base;
   
   return power;
-}
-
-/**
-  * @brief  EXTI line detection callbacks.
-  * @param  GPIO_Pin: Specifies the port pin connected to corresponding EXTI line.
-  * @retval None
-  */
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
-{
-  switch (GPIO_Pin)
-  {
-  case GPIO_PIN_10:
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-    break;
-  case GPIO_PIN_13:
-    BSP_EmergencyStop();
-    break;
-  case L6470_nBUSY_SYNC_GPIO_PIN:
-    BSP_L6470_BusySynchEventManager();
-    break;
-  case L6470_nFLAG_GPIO_PIN:
-    BSP_L6470_FlagEventManager();
-    break;
-  }
 }
 
 /**

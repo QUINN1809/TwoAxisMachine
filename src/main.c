@@ -32,38 +32,14 @@
   ******************************************************************************
   */
 
-//test git
-
 #include <stdbool.h>
+#include "main.h"
 #include "example.h"
 #include "example_usart.h"
-
-/**
-  * @defgroup   MotionControl
-  * @{
-  */
-
-/**
-  * @addtogroup BSP
-  * @{
-  */
-
-/**
-  * @}
-  */ /* End of BSP */
-
-/**
-  * @addtogroup MicrosteppingMotor_Example
-  * @{
-  */
-
-/**
-  * @defgroup   ExampleTypes
-  * @{
-  */
+#include "xnucleoihm02a1.h"
 
 //#define MICROSTEPPING_MOTOR_EXAMPLE        //!< Uncomment to performe the standalone example
-#define MICROSTEPPING_MOTOR_USART_EXAMPLE  //!< Uncomment to performe the USART example
+#define MICROSTEPPING_MOTOR_USART_EXAMPLE    //!< Uncomment to performe the USART example
 #if ((defined (MICROSTEPPING_MOTOR_EXAMPLE)) && (defined (MICROSTEPPING_MOTOR_USART_EXAMPLE)))
   #error "Please select an option only!"
 #elif ((!defined (MICROSTEPPING_MOTOR_EXAMPLE)) && (!defined (MICROSTEPPING_MOTOR_USART_EXAMPLE)))
@@ -73,153 +49,227 @@
   #error "Please define "NUCLEO_USE_USART" in "stm32fxxx_x-nucleo-ihm02a1.h"!"
 #endif
 
-void GPIO_Switch_Init();
-void GPIO_LED_Init();
-void GPIO_IT_Init();
+volatile uint8_t motorStatus[NUM_MOTORS] = {MOTOR_STOP};
+volatile uint8_t switchStatus[NUM_SWITCHES] = {SW_INACTIVE};
 
-/**
-  * @}
-  */ /* End of ExampleTypes */
-
-/**
-  * @brief The FW main module
-  */
 int main(void)
 {
-  /* NUCLEO board initialization */
+  /* Board initialization */
   NUCLEO_Board_Init();
-  
-  /* X-NUCLEO-IHM02A1 initialization */
   BSP_Init();
 
-  /* GPIO initializations */
-  GPIO_LED_Init();
-  GPIO_Switch_Init();
-
-  /* Exercise 5.2
-  GPIO_IT_Init();
-  */
+  #ifdef NUCLEO_USE_USART
+    USART_TxWelcomeMessage();
+    USART_Transmit(&huart2, " X-CUBE-SPN2 v1.0.0\n\r");
+  #endif
   
-#ifdef NUCLEO_USE_USART
-  /* Transmit the initial message to the PC via UART */
-  USART_TxWelcomeMessage();
-  	USART_Transmit(&huart2, " X-CUBE-SPN2 v1.0.0\n\r");
-#endif
-  
-#if defined (MICROSTEPPING_MOTOR_EXAMPLE)
-  /* Perform a batch commands for X-NUCLEO-IHM02A1 */
-  MicrosteppingMotor_Example_01();
-  
-  /* Infinite loop */
-  while (1);
-#elif defined (MICROSTEPPING_MOTOR_USART_EXAMPLE)
-  /* Fill the L6470_DaisyChainMnemonic structure */
-  Fill_L6470_DaisyChainMnemonic();
-	
-	/*Initialize the motor parameters */
-	Motor_Param_Reg_Init();
-  
-  /* Initialize LED State variable*/
-  bool LED_State = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
+  #if defined (MICROSTEPPING_MOTOR_EXAMPLE)
+    /* Perform a batch commands for X-NUCLEO-IHM02A1 */
+    MicrosteppingMotor_Example_01();
 
-  /* Infinite loop */
-  while (1)
-  {
+    while (1);
+  #elif defined (MICROSTEPPING_MOTOR_USART_EXAMPLE)
 
-    /* Exercise 5.1
+    /* More inits */
+    Fill_L6470_DaisyChainMnemonic();
+    Motor_Param_Reg_Init();
+    
+    /* GPIO initializations */
+    GPIO_Limit_Switch_Init();
+    GPIO_LED_Init();
+    GPIO_IT_Init();
 
-    bool temp = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
+    /* Exercise 5.1 */
+    #ifdef TIGHT_POLL
+      GPIO_Switch_Init();
+      bool ledState = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
+    #endif
 
-    if (!LED_State && temp)
+    while (1)
     {
+      for(uint8_t swNum=0; swNum<NUM_SWITCHES; swNum++)
+      {
+        if(switchStatus[swNum] == SW_ACTIVE)
+        {
+          Motor_Status_Handler(swNum);
+          switchStatus[swNum] = SW_INACTIVE;
+        }
+      }
+
+
+      /* Exercise 5.1 */
+      #ifdef TIGHT_POLL
+        bool temp = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
+
+        /* Check for rising edge */
+        if (!ledState && temp)
+        {
+          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
+          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+        }
+
+        ledState = temp;
+      #endif
+
+      /* Check if any Application Command for L6470 has been entered by USART */
+      USART_CheckAppCmd();
+    }
+  #endif
+}
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  switch (GPIO_Pin)
+  {
+    /* xMAX Limit Switch */
+    case GPIO_PIN_7:
+      if(motorStatus[MOTOR_xAXIS] != MOTOR_REVERSE)
+      {
+        switchStatus[SW_xMAX] = SW_ACTIVE;
+      }
+      break;
+    /* xMIN Limit Switch */
+    case GPIO_PIN_2:
+      if(motorStatus[MOTOR_xAXIS] != MOTOR_FORWARD)
+      {
+        switchStatus[SW_xMIN] = SW_ACTIVE;
+      }
+      break;
+    /* yMAX Limit Switch */
+    case GPIO_PIN_3:
+      if(motorStatus[MOTOR_yAXIS] != MOTOR_REVERSE)
+      {
+        switchStatus[SW_yMAX] = SW_ACTIVE;
+      }
+      break;
+    /* yMIN Limit Switch */
+    case GPIO_PIN_10:
+      if(motorStatus[MOTOR_yAXIS] != MOTOR_FORWARD)
+      {
+        switchStatus[SW_yMIN] = SW_ACTIVE;
+      }
+
       HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
       HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-    }
-
-    LED_State = temp;
-
-    */
-  
-    /* Check if any Application Command for L6470 has been entered by USART */
-    USART_CheckAppCmd();
+      break;
+    case GPIO_PIN_13:
+      BSP_EmergencyStop();
+      break;
+    case L6470_nBUSY_SYNC_GPIO_PIN:
+      BSP_L6470_BusySynchEventManager();
+      break;
+    case L6470_nFLAG_GPIO_PIN:
+      BSP_L6470_FlagEventManager();
+      break;
   }
-#endif
 }
 
-#ifdef USE_FULL_ASSERT
-
-/**
-   * @brief Reports the name of the source file and the source line number
-   * where the assert_param error has occurred.
-   * @param file: pointer to the source file name
-   * @param line: assert_param error line source number
-   * @retval None
-   */
-void assert_failed(uint8_t* file, uint32_t line)
+void Motor_Status_Handler(uint8_t swNum)
 {
-  /* USER CODE BEGIN 6 */
-  /* User can add his own implementation to report the file name and line number,
-    ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
-  /* USER CODE END 6 */
+  switch(swNum)
+  {
+    case SW_xMAX:
+      /* Go to the left */
+      motorStatus[MOTOR_xAXIS] = MOTOR_REVERSE;
+      break;
 
+    case SW_xMIN:
+      /* Go to the right */
+      motorStatus[MOTOR_xAXIS] = MOTOR_FORWARD;
+      break;
+
+    case SW_yMAX:
+      /* Go down */
+      motorStatus[MOTOR_yAXIS] = MOTOR_REVERSE;
+      break;
+
+    case SW_yMIN:
+      /* Go up */
+      motorStatus[MOTOR_yAXIS] = MOTOR_FORWARD;
+      break;
+
+    default:
+      break;
+  }
 }
 
-#endif
+void GPIO_Limit_Switch_Init()
+{
+  /* Enable clocks */
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+
+  /* X-axis Maximum Switch */
+  GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
+  GPIO_InitStruct_1.Pin = GPIO_PIN_10;
+  GPIO_InitStruct_1.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct_1.Pull = GPIO_NOPULL;
+  GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
+
+  /* X-axis Minimum Switch */
+  GPIO_InitTypeDef GPIO_InitStruct_2 = {0};
+  GPIO_InitStruct_2.Pin = GPIO_PIN_7;
+  GPIO_InitStruct_2.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct_2.Pull = GPIO_NOPULL;
+  GPIO_InitStruct_2.Speed = GPIO_SPEED_FREQ_LOW;
+
+  /* Y-axis Maximum Switch */
+  GPIO_InitTypeDef GPIO_InitStruct_3 = {0};
+  GPIO_InitStruct_3.Pin = GPIO_PIN_2;
+  GPIO_InitStruct_3.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct_3.Pull = GPIO_NOPULL;
+  GPIO_InitStruct_3.Speed = GPIO_SPEED_FREQ_LOW;
+
+  /* Y-axis Minimum Switch */
+  GPIO_InitTypeDef GPIO_InitStruct_4 = {0};
+  GPIO_InitStruct_4.Pin = GPIO_PIN_3;
+  GPIO_InitStruct_4.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct_4.Pull = GPIO_NOPULL;
+  GPIO_InitStruct_4.Speed = GPIO_SPEED_FREQ_LOW;
+
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_2);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_3);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_4);
+}
 
 void GPIO_Switch_Init()
 {
-  // Enable clock
-  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
 
-  // Init GPIO object
   GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
   GPIO_InitStruct_1.Pin = GPIO_PIN_8;
-  GPIO_InitStruct_1.Mode = GPIO_MODE_INPUT; //Push-Pull output, meaning the pin supplies 3.3V and 0V
-  GPIO_InitStruct_1.Pull = GPIO_PULLDOWN; //No internal pullup/down for output
+  GPIO_InitStruct_1.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct_1.Pull = GPIO_PULLDOWN;
   GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
 
-  // Push GPIO configuration
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
 }
 
 void GPIO_LED_Init()
 {
-  // Enable clock
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
-  // Init GPIO object
   GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
   GPIO_InitStruct_1.Pin = GPIO_PIN_8;
-  GPIO_InitStruct_1.Mode = GPIO_MODE_OUTPUT_PP; //Push-Pull output, meaning the pin supplies 3.3V and 0V
-  GPIO_InitStruct_1.Pull = GPIO_NOPULL; //No internal pullup/down for output
+  GPIO_InitStruct_1.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct_1.Pull = GPIO_NOPULL;
   GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
 
-  // Push GPIO configuration
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_1);
 }
 
 void GPIO_IT_Init()
 {
-  // Enable clock
-  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
 
-  // Init GPIO object
   GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
   GPIO_InitStruct_1.Pin = GPIO_PIN_10;
   GPIO_InitStruct_1.Mode = GPIO_MODE_IT_RISING;
-  GPIO_InitStruct_1.Pull = GPIO_NOPULL; //No internal pullup/down for output
+  GPIO_InitStruct_1.Pull = GPIO_NOPULL;
   GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
 
-  // Push GPIO configuration
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
 }
-
-/**
-  * @}
-  */ /* End of MicrosteppingMotor_Example */
-
-/**
-  * @}
-  */ /* End of MotionControl */
 
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
