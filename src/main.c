@@ -38,7 +38,8 @@
 #include "example_usart.h"
 #include "xnucleoihm02a1.h"
 
-#define TIGHT_POLL
+//#define TIGHT_POLL
+//#define INTERRUPT
 
 #define MICROSTEPPING_MOTOR_USART_EXAMPLE    //!< Uncomment to performe the USART example
 //#define MICROSTEPPING_MOTOR_EXAMPLE        //!< Uncomment to performe the standalone example
@@ -77,15 +78,24 @@ int main(void)
     Motor_Param_Reg_Init();
     
     /* GPIO initializations */
-    GPIO_Limit_Switch_Init();
+    #ifdef TIGHT_POLLING
+      GPIO_Polling_Init();
+    #endif
+
+    #ifdef INTERRUPT
+      GPIO_IT_Init();
+    #endif
+
     GPIO_LED_Init();
-    GPIO_IT_Init();
 
     /* Exercise 5.1 */
     #ifdef TIGHT_POLL
       GPIO_Switch_Init();
       bool ledState = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
     #endif
+
+    L6470_Run(MOTOR_xAXIS, L6470_DIR_REV_ID, ~0);
+    L6470_Run(MOTOR_yAXIS, L6470_DIR_REV_ID, ~0);
 
     while (1)
     {
@@ -129,12 +139,12 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
       break;
 
     /* xMIN Limit Switch */
-    case GPIO_PIN_2:
+    case GPIO_PIN_8:
       switchStatus[SW_xMIN] = SW_ACTIVE;
       break;
 
     /* yMAX Limit Switch */
-    case GPIO_PIN_3:
+    case GPIO_PIN_9:
       switchStatus[SW_yMAX] = SW_ACTIVE;
       break;
 
@@ -142,8 +152,11 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     case GPIO_PIN_10:
       switchStatus[SW_yMIN] = SW_ACTIVE;
 
-      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-      HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+      #ifdef INTERRUPT
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
+      #endif
+
       break;
 
     case GPIO_PIN_13:
@@ -190,6 +203,7 @@ void GPIO_Limit_Switch_Init()
   /* Enable clocks */
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
 
   /* X-axis Maximum Switch */
   GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
@@ -200,32 +214,32 @@ void GPIO_Limit_Switch_Init()
 
   /* X-axis Minimum Switch */
   GPIO_InitTypeDef GPIO_InitStruct_2 = {0};
-  GPIO_InitStruct_2.Pin = GPIO_PIN_7;
+  GPIO_InitStruct_2.Pin = GPIO_PIN_8;
   GPIO_InitStruct_2.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct_2.Pull = GPIO_NOPULL;
   GPIO_InitStruct_2.Speed = GPIO_SPEED_FREQ_LOW;
 
   /* Y-axis Maximum Switch */
   GPIO_InitTypeDef GPIO_InitStruct_3 = {0};
-  GPIO_InitStruct_3.Pin = GPIO_PIN_2;
+  GPIO_InitStruct_3.Pin = GPIO_PIN_9;
   GPIO_InitStruct_3.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct_3.Pull = GPIO_NOPULL;
   GPIO_InitStruct_3.Speed = GPIO_SPEED_FREQ_LOW;
 
   /* Y-axis Minimum Switch */
   GPIO_InitTypeDef GPIO_InitStruct_4 = {0};
-  GPIO_InitStruct_4.Pin = GPIO_PIN_3;
+  GPIO_InitStruct_4.Pin = GPIO_PIN_7;
   GPIO_InitStruct_4.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct_4.Pull = GPIO_NOPULL;
   GPIO_InitStruct_4.Speed = GPIO_SPEED_FREQ_LOW;
 
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_2);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_2);
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_3);
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_4);
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct_4);
 }
 
-void GPIO_Switch_Init()
+void GPIO_Polling_Init()
 {
   __HAL_RCC_GPIOB_CLK_ENABLE();
 

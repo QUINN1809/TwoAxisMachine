@@ -26,7 +26,7 @@ typedef enum{
 void Motor_Status_Handler(uint8_t swNum);
 
 void GPIO_Limit_Switch_Init();
-void GPIO_Switch_Init();
+void GPIO_Polling_Init();
 void GPIO_LED_Init();
 void GPIO_IT_Init();
 
