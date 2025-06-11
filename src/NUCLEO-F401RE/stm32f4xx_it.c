@@ -88,7 +88,7 @@ void EXTI0_IRQHandler(void)
 }
 
 /**
-* @brief This function handles EXTI Line0 interrupt.
+* @brief This function handles EXTI Line[9:5] interrupts.
 */
 void EXTI9_5_IRQHandler(void)
 {

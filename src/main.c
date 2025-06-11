@@ -86,6 +86,7 @@ int main(void)
       GPIO_IT_Init();
     #endif
 
+    GPIO_Limit_Switch_Init();
     GPIO_LED_Init();
 
     /* Exercise 5.1 */
@@ -94,7 +95,6 @@ int main(void)
       bool ledState = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
     #endif
 
-    GPIO_Limit_Switch_Init();
     L6470_Run(MOTOR_xAXIS, L6470_DIR_REV_ID, ~0);
     L6470_Run(MOTOR_yAXIS, L6470_DIR_REV_ID, ~0);
 
@@ -205,6 +205,8 @@ void GPIO_Limit_Switch_Init()
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
+
+  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
   /* X-axis Maximum Switch */
   GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
