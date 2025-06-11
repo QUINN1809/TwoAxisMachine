@@ -209,28 +209,28 @@ void GPIO_Limit_Switch_Init()
   GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
   GPIO_InitStruct_1.Pin = GPIO_PIN_10;
   GPIO_InitStruct_1.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_1.Pull = GPIO_NOPULL;
+  GPIO_InitStruct_1.Pull = GPIO_PULLUP;
   GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
 
   /* X-axis Minimum Switch */
   GPIO_InitTypeDef GPIO_InitStruct_2 = {0};
   GPIO_InitStruct_2.Pin = GPIO_PIN_8;
   GPIO_InitStruct_2.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_2.Pull = GPIO_NOPULL;
+  GPIO_InitStruct_2.Pull = GPIO_PULLUP;
   GPIO_InitStruct_2.Speed = GPIO_SPEED_FREQ_LOW;
 
   /* Y-axis Maximum Switch */
   GPIO_InitTypeDef GPIO_InitStruct_3 = {0};
   GPIO_InitStruct_3.Pin = GPIO_PIN_9;
   GPIO_InitStruct_3.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_3.Pull = GPIO_NOPULL;
+  GPIO_InitStruct_3.Pull = GPIO_PULLUP;
   GPIO_InitStruct_3.Speed = GPIO_SPEED_FREQ_LOW;
 
   /* Y-axis Minimum Switch */
   GPIO_InitTypeDef GPIO_InitStruct_4 = {0};
   GPIO_InitStruct_4.Pin = GPIO_PIN_7;
   GPIO_InitStruct_4.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_4.Pull = GPIO_NOPULL;
+  GPIO_InitStruct_4.Pull = GPIO_PULLUP;
   GPIO_InitStruct_4.Speed = GPIO_SPEED_FREQ_LOW;
 
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
