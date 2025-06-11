@@ -289,14 +289,15 @@ void GPIO_IT_Init()
 void ADC_Char()
 {
   uint32_t adc_val; 
-  USART_Transmit(&huart2," \n adc_val 7 :"+ adc_val);
+  //USART_Transmit(&huart2," \n adc_val 7 :"+ adc_val);
   HAL_ADC_Start(&hadc1);
   while (1){
     adc_val = HAL_ADC_GetValue(&hadc1);
-    USART_Transmit(&huart2," \n adc_val 2 :"+ adc_val);
-    HAL_Delay(10);
-
-    USART_Transmit(&huart2," \n adc_val :"+ adc_val);
+    char str[20];
+    sprintf(str, "%d", adc_val);
+    USART_Transmit(&huart2, "\n\r");
+    USART_Transmit(&huart2, str);
+    HAL_Delay(1000);
   }
 }
 
