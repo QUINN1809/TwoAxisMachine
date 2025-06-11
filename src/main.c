@@ -264,4 +264,15 @@ void GPIO_IT_Init()
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
 }
 
+
+void ADC_Char()
+{
+  uint32_t  adc_val;
+  HAL_ADC_Start(&hadc1);
+  while (1){
+    adc_val = HAL_ADC_GetValue(&hadc1);
+    wait(400);
+  }
+}
+
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
