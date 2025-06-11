@@ -61,6 +61,7 @@ int main(void)
   NUCLEO_Board_Init();
   BSP_Init();
 
+
   #ifdef NUCLEO_USE_USART
     USART_TxWelcomeMessage();
     USART_Transmit(&huart2, " X-CUBE-SPN2 v1.0.0\n\r");
@@ -98,6 +99,8 @@ int main(void)
     L6470_Run(MOTOR_xAXIS, L6470_DIR_REV_ID, ~0);
     L6470_Run(MOTOR_yAXIS, L6470_DIR_REV_ID, ~0);
 
+      ADC_Char();
+
     while (1)
     {
       for(uint8_t swNum=0; swNum<NUM_SWITCHES; swNum++)
@@ -108,6 +111,8 @@ int main(void)
           switchStatus[swNum] = SW_INACTIVE;
         }
       }
+
+
 
 
       /* Exercise 5.1 */
@@ -284,11 +289,14 @@ void GPIO_IT_Init()
 void ADC_Char()
 {
   uint32_t adc_val; 
+  USART_Transmit(&huart2," \n adc_val 7 :"+ adc_val);
   HAL_ADC_Start(&hadc1);
   while (1){
     adc_val = HAL_ADC_GetValue(&hadc1);
-    HAL_Delay(100);
-    USART_Transmit(" adc_val \n\r", adc_val);
+    USART_Transmit(&huart2," \n adc_val 2 :"+ adc_val);
+    HAL_Delay(10);
+
+    USART_Transmit(&huart2," \n adc_val :"+ adc_val);
   }
 }
 
