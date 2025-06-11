@@ -94,6 +94,7 @@ int main(void)
       bool ledState = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
     #endif
 
+    GPIO_Limit_Switch_Init();
     L6470_Run(MOTOR_xAXIS, L6470_DIR_REV_ID, ~0);
     L6470_Run(MOTOR_yAXIS, L6470_DIR_REV_ID, ~0);
 
