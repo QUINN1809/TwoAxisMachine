@@ -96,10 +96,10 @@ int main(void)
       bool ledState = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
     #endif
 
-    L6470_Run(MOTOR_xAXIS, L6470_DIR_REV_ID, ~0);
-    L6470_Run(MOTOR_yAXIS, L6470_DIR_REV_ID, ~0);
+    //L6470_Run(MOTOR_xAXIS, L6470_DIR_REV_ID, 1095);
+    L6470_Run(MOTOR_yAXIS, MOTOR_FWD, 40000);
 
-    //ADC_Char();
+    ADC_Char();
 
     while (1)
     {

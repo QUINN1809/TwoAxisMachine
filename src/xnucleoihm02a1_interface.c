@@ -397,7 +397,7 @@ void MX_ADC1_Init(void)
   ADC_ChannelConfTypeDef sConfig;
 
   /* GPIO Ports Clock Enable */
-  __GPIOB_CLK_ENABLE();
+  __GPIOA_CLK_ENABLE();
   
     /**Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion) 
     */

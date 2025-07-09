@@ -6,10 +6,10 @@
 #define NUM_SWITCHES      4
 #define NUM_MOTORS        2
 
-#define MOTOR_FWD         L6470_DIR_FWD_ID
-#define MOTOR_REV         L6470_DIR_REV_ID
+#define MOTOR_FWD         L6470_DIR_REV_ID
+#define MOTOR_REV         L6470_DIR_FWD_ID
 
-#define MOTOR_STEP        1000
+#define MOTOR_STEP        20000
 
 typedef enum{
   SW_xMAX=0,
