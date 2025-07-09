@@ -96,8 +96,8 @@ int main(void)
       bool ledState = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
     #endif
 
-    //L6470_Run(MOTOR_xAXIS, L6470_DIR_REV_ID, 1095);
-    L6470_Run(MOTOR_yAXIS, MOTOR_FWD, 40000);
+    L6470_Run(MOTOR_xAXIS, MOTOR_FWD, 0x3FF);
+    L6470_Run(MOTOR_yAXIS, MOTOR_FWD, 0x3FF * GEAR_RATIO);
 
     ADC_Char();
 
@@ -111,9 +111,6 @@ int main(void)
           switchStatus[swNum] = SW_INACTIVE;
         }
       }
-
-
-
 
       /* Exercise 5.1 */
       #ifdef TIGHT_POLL
@@ -195,12 +192,12 @@ void Motor_Status_Handler(uint8_t swNum)
 
     case SW_yMAX:
       L6470_HardStop(MOTOR_yAXIS);
-      L6470_Move(MOTOR_yAXIS, MOTOR_REV, MOTOR_STEP);
+      L6470_Move(MOTOR_yAXIS, MOTOR_REV, MOTOR_STEP * GEAR_RATIO);
       break;
 
     case SW_yMIN:
       L6470_HardStop(MOTOR_yAXIS);
-      L6470_Move(MOTOR_yAXIS, MOTOR_FWD, MOTOR_STEP);
+      L6470_Move(MOTOR_yAXIS, MOTOR_FWD, MOTOR_STEP * GEAR_RATIO);
       break;
 
     default:
