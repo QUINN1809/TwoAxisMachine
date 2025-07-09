@@ -99,7 +99,7 @@ int main(void)
     L6470_Run(MOTOR_xAXIS, L6470_DIR_REV_ID, ~0);
     L6470_Run(MOTOR_yAXIS, L6470_DIR_REV_ID, ~0);
 
-      ADC_Char();
+    //ADC_Char();
 
     while (1)
     {
@@ -184,23 +184,23 @@ void Motor_Status_Handler(uint8_t swNum)
   switch(swNum)
   {
     case SW_xMAX:
+      L6470_HardStop(MOTOR_xAXIS);
       L6470_Move(MOTOR_xAXIS, MOTOR_REV, MOTOR_STEP);
-      //L6470_HardStop(MOTOR_xAXIS);
       break;
 
     case SW_xMIN:
+      L6470_HardStop(MOTOR_xAXIS);
       L6470_Move(MOTOR_xAXIS, MOTOR_FWD, MOTOR_STEP);
-      //L6470_HardStop(MOTOR_xAXIS);
       break;
 
     case SW_yMAX:
+      L6470_HardStop(MOTOR_yAXIS);
       L6470_Move(MOTOR_yAXIS, MOTOR_REV, MOTOR_STEP);
-      //L6470_HardStop(MOTOR_yAXIS);
       break;
 
     case SW_yMIN:
+      L6470_HardStop(MOTOR_yAXIS);
       L6470_Move(MOTOR_yAXIS, MOTOR_FWD, MOTOR_STEP);
-      //L6470_HardStop(MOTOR_yAXIS);
       break;
 
     default:
