@@ -399,13 +399,11 @@ void MX_ADC1_Init(void)
   /* GPIO Ports Clock Enable */
   __GPIOA_CLK_ENABLE();
   
-    /**Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion) 
-    */
-      hadc1.Instance = ADC1;
-  // Come back to
+  /**Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion) */
+  hadc1.Instance = ADC1;
   hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4; 
-  //ADC outputs 1-4097 as fraction of 3.3V, need 4 bits, fewer bits faster polling
-  hadc1.Init.Resolution = ADC_RESOLUTION_6B;
+  
+  hadc1.Init.Resolution = ADC_RESOLUTION_12B;
   // Using single conversion mode - disable and will default to?
   hadc1.Init.ScanConvMode = DISABLE;
   hadc1.Init.ContinuousConvMode = DISABLE;
