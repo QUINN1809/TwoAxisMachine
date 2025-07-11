@@ -33,13 +33,12 @@
   */
 
 #include <stdbool.h>
+#include <stdlib.h>
+
 #include "main.h"
 #include "example.h"
 #include "example_usart.h"
 #include "xnucleoihm02a1.h"
-
-//#define TIGHT_POLL
-//#define INTERRUPT
 
 #define MICROSTEPPING_MOTOR_USART_EXAMPLE    //!< Uncomment to performe the USART example
 //#define MICROSTEPPING_MOTOR_EXAMPLE        //!< Uncomment to performe the standalone example
@@ -53,7 +52,8 @@
   #error "Please define "NUCLEO_USE_USART" in "stm32fxxx_x-nucleo-ihm02a1.h"!"
 #endif
 
-volatile uint8_t switchStatus[NUM_SWITCHES] = {SW_INACTIVE};
+bool motorBusy[NUM_MOTORS] = {false};
+volatile bool switchStatus[NUM_SWITCHES] = {false};
 
 int main(void)
 {
@@ -77,54 +77,24 @@ int main(void)
     /* More inits */
     Fill_L6470_DaisyChainMnemonic();
     Motor_Param_Reg_Init();
-    
-    /* GPIO initializations */
-    #ifdef TIGHT_POLLING
-      GPIO_Polling_Init();
-    #endif
 
-    #ifdef INTERRUPT
-      GPIO_IT_Init();
-    #endif
-
-    GPIO_Limit_Switch_Init();
-    GPIO_LED_Init();
-
-    /* Exercise 5.1 */
-    #ifdef TIGHT_POLL
-      GPIO_Switch_Init();
-      bool ledState = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
-    #endif
-
-    L6470_Run(MOTOR_xAXIS, MOTOR_FWD, 0x3FF);
-    L6470_Run(MOTOR_yAXIS, MOTOR_FWD, 0x3FF * GEAR_RATIO);
+    GPIO_LimitSwitchInit();
+    GPIO_LEDInit();
 
     ADC_Char();
 
     while (1)
     {
-      for(uint8_t swNum=0; swNum<NUM_SWITCHES; swNum++)
+      Motor_ControlSpeed(MOTOR_xAXIS);
+      Motor_ControlSpeed(MOTOR_yAXIS);
+
+      for(uint8_t swNum=0; swNum < NUM_SWITCHES; swNum++)
       {
-        if(switchStatus[swNum] == SW_ACTIVE)
+        if(switchStatus[swNum])
         {
-          Motor_Status_Handler(swNum);
-          switchStatus[swNum] = SW_INACTIVE;
+          Motor_StatusHandler(swNum);
         }
       }
-
-      /* Exercise 5.1 */
-      #ifdef TIGHT_POLL
-        bool temp = HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_8);
-
-        /* Check for rising edge */
-        if (!ledState && temp)
-        {
-          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-          HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-        }
-
-        ledState = temp;
-      #endif
 
       /* Check if any Application Command for L6470 has been entered by USART */
       USART_CheckAppCmd();
@@ -138,28 +108,22 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
   {
     /* xMAX Limit Switch */
     case GPIO_PIN_7:
-      switchStatus[SW_xMAX] = SW_ACTIVE;
+      switchStatus[SW_xMAX] = true;
       break;
 
     /* xMIN Limit Switch */
     case GPIO_PIN_8:
-      switchStatus[SW_xMIN] = SW_ACTIVE;
+      switchStatus[SW_xMIN] = true;
       break;
 
     /* yMAX Limit Switch */
     case GPIO_PIN_9:
-      switchStatus[SW_yMAX] = SW_ACTIVE;
+      switchStatus[SW_yMAX] = true;
       break;
 
     /* yMIN Limit Switch */
     case GPIO_PIN_10:
-      switchStatus[SW_yMIN] = SW_ACTIVE;
-
-      #ifdef INTERRUPT
-        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET);
-      #endif
-
+      switchStatus[SW_yMIN] = true;
       break;
 
     case GPIO_PIN_13:
@@ -173,39 +137,71 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     case L6470_nFLAG_GPIO_PIN:
       BSP_L6470_FlagEventManager();
       break;
-  }
-}
-
-void Motor_Status_Handler(uint8_t swNum)
-{
-  switch(swNum)
-  {
-    case SW_xMAX:
-      L6470_HardStop(MOTOR_xAXIS);
-      L6470_Move(MOTOR_xAXIS, MOTOR_REV, MOTOR_STEP);
-      break;
-
-    case SW_xMIN:
-      L6470_HardStop(MOTOR_xAXIS);
-      L6470_Move(MOTOR_xAXIS, MOTOR_FWD, MOTOR_STEP);
-      break;
-
-    case SW_yMAX:
-      L6470_HardStop(MOTOR_yAXIS);
-      L6470_Move(MOTOR_yAXIS, MOTOR_REV, MOTOR_STEP * GEAR_RATIO);
-      break;
-
-    case SW_yMIN:
-      L6470_HardStop(MOTOR_yAXIS);
-      L6470_Move(MOTOR_yAXIS, MOTOR_FWD, MOTOR_STEP * GEAR_RATIO);
-      break;
 
     default:
       break;
   }
 }
 
-void GPIO_Limit_Switch_Init()
+void Motor_StatusHandler(uint8_t swNum)
+{
+  switch(swNum)
+  {
+    case SW_xMAX:
+      L6470_HardStop(MOTOR_xAXIS);
+      L6470_Move(MOTOR_xAXIS, MOTOR_REV, MOTOR_STEP);
+      motorBusy[MOTOR_xAXIS] = true;
+      break;
+
+    case SW_xMIN:
+      L6470_HardStop(MOTOR_xAXIS);
+      L6470_Move(MOTOR_xAXIS, MOTOR_FWD, MOTOR_STEP);
+      motorBusy[MOTOR_xAXIS] = true;
+      break;
+
+    case SW_yMAX:
+      L6470_HardStop(MOTOR_yAXIS);
+      L6470_Move(MOTOR_yAXIS, MOTOR_REV, MOTOR_STEP * GEAR_RATIO);
+      motorBusy[MOTOR_yAXIS] = true;
+      break;
+
+    case SW_yMIN:
+      L6470_HardStop(MOTOR_yAXIS);
+      L6470_Move(MOTOR_yAXIS, MOTOR_FWD, MOTOR_STEP * GEAR_RATIO);
+      motorBusy[MOTOR_yAXIS] = true;
+      break;
+
+    default:
+      return;
+  }
+
+  switchStatus[swNum] = false;
+}
+
+void Motor_ControlSpeed(uint8_t motorNum)
+{
+  /* If Motor is Busy Abort Transaction */
+  if(motorBusy[motorNum])
+  {
+    if(Motor_GetBusy(motorNum))
+    {
+      return;
+    }
+
+    motorBusy[motorNum] = false;
+  }
+
+  int32_t motorSpeed = ADC_GetVal(motorNum);
+  uint8_t motorDir = (motorSpeed > 0) ? MOTOR_FWD : MOTOR_REV;
+  L6470_Run(motorNum, motorDir, abs(motorSpeed));
+}
+
+bool Motor_GetBusy(uint8_t motorNum)
+{
+  return !(L6470_GetStatus(motorNum) & STATUS_BUSY_MASK);
+}
+
+void GPIO_LimitSwitchInit()
 {
   /* Enable clocks */
   __HAL_RCC_GPIOA_CLK_ENABLE();
@@ -248,20 +244,7 @@ void GPIO_Limit_Switch_Init()
   HAL_GPIO_Init(GPIOC, &GPIO_InitStruct_4);
 }
 
-void GPIO_Polling_Init()
-{
-  __HAL_RCC_GPIOB_CLK_ENABLE();
-
-  GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
-  GPIO_InitStruct_1.Pin = GPIO_PIN_8;
-  GPIO_InitStruct_1.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct_1.Pull = GPIO_PULLDOWN;
-  GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
-
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
-}
-
-void GPIO_LED_Init()
+void GPIO_LEDInit()
 {
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
@@ -274,17 +257,19 @@ void GPIO_LED_Init()
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_1);
 }
 
-void GPIO_IT_Init()
+int32_t ADC_GetVal(int32_t adcNum)
 {
-  __HAL_RCC_GPIOB_CLK_ENABLE();
+  int32_t rtv = 0;
+  if(adcNum == MOTOR_xAXIS)
+  {
+    rtv = 0x3FF;
+  }
+  else if(adcNum == MOTOR_yAXIS)
+  {
+    rtv = 0x3FF * GEAR_RATIO;
+  }
 
-  GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
-  GPIO_InitStruct_1.Pin = GPIO_PIN_10;
-  GPIO_InitStruct_1.Mode = GPIO_MODE_IT_RISING;
-  GPIO_InitStruct_1.Pull = GPIO_NOPULL;
-  GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
-
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
+  return rtv;
 }
 
 void ADC_Char()

@@ -2,7 +2,9 @@
 #define __MAIN_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
+#define STATUS_BUSY_MASK  0x0002
 #define GEAR_RATIO        42
 
 #define NUM_SWITCHES      4
@@ -21,22 +23,18 @@ typedef enum{
 } switchIdentifiers;
 
 typedef enum{
-  SW_INACTIVE=0,
-  SW_ACTIVE,
-} switchStates;
-
-typedef enum{
   MOTOR_xAXIS=0,
   MOTOR_yAXIS,
 } motorL6470Addr;
 
-void Motor_Status_Handler(uint8_t swNum);
+void Motor_StatusHandler(uint8_t swNum);
+void Motor_ControlSpeed(uint8_t motorNum);
+bool Motor_GetBusy(uint8_t motorNum);
 
-void GPIO_Limit_Switch_Init();
-void GPIO_Polling_Init();
-void GPIO_LED_Init();
-void GPIO_IT_Init();
+void GPIO_LimitSwitchInit();
+void GPIO_LEDInit();
 
-extern volatile uint8_t switchStatus[NUM_SWITCHES];
+int32_t ADC_GetVal(int32_t adcNum);
+void ADC_Char();
 
 #endif
