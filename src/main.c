@@ -54,6 +54,7 @@
 
 bool motorBusy[NUM_MOTORS] = {false};
 volatile bool switchStatus[NUM_SWITCHES] = {false};
+ADC_HandleTypeDef adc;
 
 int main(void)
 {
@@ -257,6 +258,38 @@ void GPIO_LEDInit()
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_1);
 }
 
+void ADC_Init(void)
+{
+  ADC_ChannelConfTypeDef sConfig;
+
+  /* GPIO Ports Clock Enable */
+  __GPIOA_CLK_ENABLE();
+  __ADC1_CLK_ENABLE();
+  
+  /**Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion) */
+  adc.Instance = ADC1;
+  adc.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4; 
+  
+  adc.Init.Resolution = ADC_RESOLUTION_12B;
+  // Using single conversion mode - disable and will default to?
+  adc.Init.ScanConvMode = DISABLE;
+  adc.Init.ContinuousConvMode = DISABLE;
+  adc.Init.DiscontinuousConvMode = DISABLE;
+  adc.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;
+  adc.Init.DataAlign = ADC_DATAALIGN_RIGHT;
+  adc.Init.NbrOfConversion = 1;
+  adc.Init.DMAContinuousRequests = DISABLE;
+  adc.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
+  HAL_ADC_Init(&adc);
+
+    /**Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time. 
+    */
+  sConfig.Channel = ADC_CHANNEL_0;//read from PA0
+  sConfig.Rank = 1;
+  sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
+  HAL_ADC_ConfigChannel(&adc, &sConfig);
+}
+
 int32_t ADC_GetVal(int32_t adcNum)
 {
   int32_t rtv = 0;
@@ -280,12 +313,13 @@ void ADC_Char()
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  MX_ADC1_Init();
-  HAL_ADC_Start(&hadc1);
+  ADC_Init();
+  HAL_ADC_Start(&adc);
 
   while (1)
   {
-    uint32_t adc_val = HAL_ADC_GetValue(&hadc1);
+    HAL_ADC_PollForConversion(&adc, 10);
+    uint32_t adc_val = HAL_ADC_GetValue(&adc);
 
     char str[20];
     sprintf(str, "%lu", adc_val);
