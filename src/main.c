@@ -274,22 +274,19 @@ int32_t ADC_GetVal(int32_t adcNum)
 
 void ADC_Char()
 {
-  uint32_t adc_val; 
-
   MX_ADC1_Init();
   HAL_ADC_Start(&hadc1);
 
-  while (1){
-     MX_ADC1_Init();
-     HAL_ADC_Start(&hadc1);
-     
-    adc_val = HAL_ADC_GetValue(&hadc1);
+  while (1)
+  {
+    uint32_t adc_val = HAL_ADC_GetValue(&hadc1);
+
     char str[20];
-    sprintf(str, "%d", adc_val);
+    sprintf(str, "%lu", adc_val);
+
     USART_Transmit(&huart2, "\n\r");
     USART_Transmit(&huart2, str);
     HAL_Delay(1000);
-    adc_val =0;
   }
 }
 
