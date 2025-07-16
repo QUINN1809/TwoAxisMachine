@@ -54,14 +54,12 @@
 
 bool motorBusy[NUM_MOTORS] = {false};
 volatile bool switchStatus[NUM_SWITCHES] = {false};
-ADC_HandleTypeDef adc;
 
 int main(void)
 {
   /* Board initialization */
   NUCLEO_Board_Init();
   //BSP_Init();
-
 
   #ifdef NUCLEO_USE_USART
     USART_TxWelcomeMessage();
@@ -79,16 +77,18 @@ int main(void)
     Fill_L6470_DaisyChainMnemonic();
     Motor_Param_Reg_Init();
 
+    /* Enable GPIOs */
     GPIO_LimitSwitchInit();
     GPIO_LEDInit();
-
-    ADC_Char();
+    GPIO_ADCInit();
 
     while (1)
     {
+      /* Update Motor Speeds */
       Motor_ControlSpeed(MOTOR_xAXIS);
       Motor_ControlSpeed(MOTOR_yAXIS);
 
+      /* Handle Events from Limit Switches */
       for(uint8_t swNum=0; swNum < NUM_SWITCHES; swNum++)
       {
         if(switchStatus[swNum])
@@ -146,6 +146,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 
 void Motor_StatusHandler(uint8_t swNum)
 {
+  /* Back Motor Away from the Limit Switch */
   switch(swNum)
   {
     case SW_xMAX:
@@ -176,6 +177,7 @@ void Motor_StatusHandler(uint8_t swNum)
       return;
   }
 
+  /* Clear Status Flag */
   switchStatus[swNum] = false;
 }
 
@@ -189,9 +191,11 @@ void Motor_ControlSpeed(uint8_t motorNum)
       return;
     }
 
+    /* Clear Status*/
     motorBusy[motorNum] = false;
   }
 
+  /* Move Motor by Finite Number of Steps */
   int32_t motorSpeed = ADC_GetVal(motorNum);
   uint8_t motorDir = (motorSpeed > 0) ? MOTOR_FWD : MOTOR_REV;
   L6470_Run(motorNum, motorDir, abs(motorSpeed));
@@ -199,6 +203,7 @@ void Motor_ControlSpeed(uint8_t motorNum)
 
 bool Motor_GetBusy(uint8_t motorNum)
 {
+  /* Return Whether Motor is Currently Performing a Task */
   return !(L6470_GetStatus(motorNum) & STATUS_BUSY_MASK);
 }
 
@@ -209,6 +214,7 @@ void GPIO_LimitSwitchInit()
   __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
 
+  /* Enable Interrupt Line */
   HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
   /* X-axis Maximum Switch */
@@ -247,8 +253,10 @@ void GPIO_LimitSwitchInit()
 
 void GPIO_LEDInit()
 {
+  /* Enable Port A Clock */
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
+  /* Configure LED GPIO */
   GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
   GPIO_InitStruct_1.Pin = GPIO_PIN_8;
   GPIO_InitStruct_1.Mode = GPIO_MODE_OUTPUT_PP;
@@ -258,77 +266,58 @@ void GPIO_LEDInit()
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_1);
 }
 
-void ADC_Init(void)
+void GPIO_ADCInit()
 {
-  ADC_ChannelConfTypeDef sConfig;
-
-  /* GPIO Ports Clock Enable */
-  __GPIOA_CLK_ENABLE();
+  /* Enable ADC1 */
   __ADC1_CLK_ENABLE();
-  
-  /**Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion) */
-  adc.Instance = ADC1;
-  adc.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4; 
-  
-  adc.Init.Resolution = ADC_RESOLUTION_12B;
-  // Using single conversion mode - disable and will default to?
-  adc.Init.ScanConvMode = DISABLE;
-  adc.Init.ContinuousConvMode = DISABLE;
-  adc.Init.DiscontinuousConvMode = DISABLE;
-  adc.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;
-  adc.Init.DataAlign = ADC_DATAALIGN_RIGHT;
-  adc.Init.NbrOfConversion = 1;
-  adc.Init.DMAContinuousRequests = DISABLE;
-  adc.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
-  HAL_ADC_Init(&adc);
+  MX_ADC1_Init();
 
-    /**Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time. 
-    */
-  sConfig.Channel = ADC_CHANNEL_0;//read from PA0
-  sConfig.Rank = 1;
-  sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
-  HAL_ADC_ConfigChannel(&adc, &sConfig);
-}
-
-int32_t ADC_GetVal(int32_t adcNum)
-{
-  int32_t rtv = 0;
-  if(adcNum == MOTOR_xAXIS)
-  {
-    rtv = 0x3FF;
-  }
-  else if(adcNum == MOTOR_yAXIS)
-  {
-    rtv = 0x3FF * GEAR_RATIO;
-  }
-
-  return rtv;
-}
-
-void ADC_Char()
-{
+  /* Configure Analog GPIO */
   GPIO_InitTypeDef  GPIO_InitStruct;
   GPIO_InitStruct.Pin = GPIO_PIN_0;
   GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
+
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+}
 
-  ADC_Init();
-  
+int32_t ADC_GetVal(int32_t adcNum)
+{
+  char msg[6];
+  uint32_t adc_val;
 
-  while (1)
+  /* ADC1 Config */
+  ADC_ChannelConfTypeDef sConfig;
+  sConfig.Rank = 1;
+  sConfig.Channel = ADC_CHANNEL_0;
+  sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
+
+  /* Assign ADC1 Channel and ADC_val Scaler */
+  if(adcNum == MOTOR_xAXIS)
   {
-    HAL_ADC_Start(&adc);
-    HAL_ADC_PollForConversion(&adc, 10);
-    uint32_t adc_val = HAL_ADC_GetValue(&adc);
-
-    char str[20];
-    sprintf(str, "%lu", adc_val);
-
-    USART_Transmit(&huart2, "\n\r");
-    USART_Transmit(&huart2, str);
-    HAL_Delay(1000);
+    adc_val = 1;
+    sConfig.Channel = ADC_CHANNEL_0;
   }
+  else if(adcNum == MOTOR_yAXIS)
+  {
+    adc_val = GEAR_RATIO;
+    sConfig.Channel = ADC_CHANNEL_1;
+  }
+
+  /* Config ADC1 input */
+  HAL_ADC_ConfigChannel(&hadc1, &sConfig);
+
+  /* Poll ADC for Measurement */
+  HAL_ADC_Start(&hadc1);
+  HAL_ADC_PollForConversion(&hadc1, 10);
+  adc_val = adc_val * HAL_ADC_GetValue(&hadc1);
+
+  /* Print ADC Value */
+  sprintf(msg, "%lu", adc_val);
+  USART_Transmit(&huart2, "\n\r");
+  USART_Transmit(&huart2, msg);
+
+  return adc_val;
 }
 
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/

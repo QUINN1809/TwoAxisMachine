@@ -31,11 +31,10 @@ void Motor_StatusHandler(uint8_t swNum);
 void Motor_ControlSpeed(uint8_t motorNum);
 bool Motor_GetBusy(uint8_t motorNum);
 
-void GPIO_LimitSwitchInit();
-void GPIO_LEDInit();
+void GPIO_LimitSwitchInit(void);
+void GPIO_LEDInit(void);
+void GPIO_ADCInit(void);
 
-void ADC_Init(void);
 int32_t ADC_GetVal(int32_t adcNum);
-void ADC_Char();
 
 #endif
