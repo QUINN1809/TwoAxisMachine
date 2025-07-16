@@ -60,7 +60,7 @@ int main(void)
 {
   /* Board initialization */
   NUCLEO_Board_Init();
-  BSP_Init();
+  //BSP_Init();
 
 
   #ifdef NUCLEO_USE_USART
@@ -314,10 +314,11 @@ void ADC_Char()
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   ADC_Init();
-  HAL_ADC_Start(&adc);
+  
 
   while (1)
   {
+    HAL_ADC_Start(&adc);
     HAL_ADC_PollForConversion(&adc, 10);
     uint32_t adc_val = HAL_ADC_GetValue(&adc);
 
