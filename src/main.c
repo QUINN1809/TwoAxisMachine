@@ -59,7 +59,7 @@ int main(void)
 {
   /* Board initialization */
   NUCLEO_Board_Init();
-  //BSP_Init();
+  BSP_Init();
 
   #ifdef NUCLEO_USE_USART
     USART_TxWelcomeMessage();
@@ -84,11 +84,11 @@ int main(void)
 
     while (1)
     {
-      /* Update Motor Speeds */
+      /* Update motor speed */
       Motor_ControlSpeed(MOTOR_xAXIS);
       Motor_ControlSpeed(MOTOR_yAXIS);
 
-      /* Handle Events from Limit Switches */
+      /* Handle events from limit switches */
       for(uint8_t swNum=0; swNum < NUM_SWITCHES; swNum++)
       {
         if(switchStatus[swNum])
@@ -103,26 +103,31 @@ int main(void)
   #endif
 }
 
+
+/*
+ * Execute Interrupt Service Routines:
+ *  - Inputs(GPIO_Pin: Interrupt pin)
+ */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
   switch (GPIO_Pin)
   {
-    /* xMAX Limit Switch */
+    /* X-max limit switch */
     case GPIO_PIN_7:
       switchStatus[SW_xMAX] = true;
       break;
 
-    /* xMIN Limit Switch */
+    /* X-min limit switch */
     case GPIO_PIN_8:
       switchStatus[SW_xMIN] = true;
       break;
 
-    /* yMAX Limit Switch */
+    /* Y-max limit switch */
     case GPIO_PIN_9:
       switchStatus[SW_yMAX] = true;
       break;
 
-    /* yMIN Limit Switch */
+    /* Y-min limit switch */
     case GPIO_PIN_10:
       switchStatus[SW_yMIN] = true;
       break;
@@ -144,9 +149,15 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
   }
 }
 
+
+/*
+ * Handles Event Raised by Limit Switches
+ *  - Inputs(swNum: Limit switch identifier)
+ */
 void Motor_StatusHandler(uint8_t swNum)
 {
-  /* Back Motor Away from the Limit Switch */
+  /* Move motor away from the limit switch */
+  /* Set motorBusy status */
   switch(swNum)
   {
     case SW_xMAX:
@@ -177,13 +188,18 @@ void Motor_StatusHandler(uint8_t swNum)
       return;
   }
 
-  /* Clear Status Flag */
+  /* Clear status flag */
   switchStatus[swNum] = false;
 }
 
+
+/*
+ * Set the Stepper Motor Speed
+ *  - Inputs(motorNum: Stepper motor identifier)
+ */
 void Motor_ControlSpeed(uint8_t motorNum)
 {
-  /* If Motor is Busy Abort Transaction */
+  /* If motor is busy abort transaction */
   if(motorBusy[motorNum])
   {
     if(Motor_GetBusy(motorNum))
@@ -191,22 +207,31 @@ void Motor_ControlSpeed(uint8_t motorNum)
       return;
     }
 
-    /* Clear Status*/
+    /* Clear status flag */
     motorBusy[motorNum] = false;
   }
 
-  /* Move Motor by Finite Number of Steps */
-  int32_t motorSpeed = ADC_GetVal(motorNum);
+  /* Move motor by finite number of steps */
+  int32_t motorSpeed = ADC_MotorSpeedConv(ADC_GetVal(motorNum));
   uint8_t motorDir = (motorSpeed > 0) ? MOTOR_FWD : MOTOR_REV;
   L6470_Run(motorNum, motorDir, abs(motorSpeed));
 }
 
+
+/*
+ * Read Busy Status from the L6470:
+ *  - Inputs(motorNum: Stepper motor identifier)
+ *  - Outputs(busyStatus: Is motor is currently performing a task)
+ */
 bool Motor_GetBusy(uint8_t motorNum)
 {
-  /* Return Whether Motor is Currently Performing a Task */
   return !(L6470_GetStatus(motorNum) & STATUS_BUSY_MASK);
 }
 
+
+/*
+ * Initialize the Limit Switch Interrupt Pins
+ */
 void GPIO_LimitSwitchInit()
 {
   /* Enable clocks */
@@ -214,110 +239,154 @@ void GPIO_LimitSwitchInit()
   __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
 
-  /* Enable Interrupt Line */
+  /* Enable interrupt line */
   HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
-  /* X-axis Maximum Switch */
-  GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
-  GPIO_InitStruct_1.Pin = GPIO_PIN_10;
-  GPIO_InitStruct_1.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_1.Pull = GPIO_PULLDOWN;
-  GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
+  /* X-max limit switch */
+  GPIO_InitTypeDef GPIO_InitStruct_B10 = {0};
+  GPIO_InitStruct_B10.Pin = GPIO_PIN_10;
+  GPIO_InitStruct_B10.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct_B10.Pull = GPIO_PULLDOWN;
+  GPIO_InitStruct_B10.Speed = GPIO_SPEED_FREQ_LOW;
 
-  /* X-axis Minimum Switch */
-  GPIO_InitTypeDef GPIO_InitStruct_2 = {0};
-  GPIO_InitStruct_2.Pin = GPIO_PIN_8;
-  GPIO_InitStruct_2.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_2.Pull = GPIO_PULLDOWN;
-  GPIO_InitStruct_2.Speed = GPIO_SPEED_FREQ_LOW;
+  /* X-min limit switch */
+  GPIO_InitTypeDef GPIO_InitStruct_B8 = {0};
+  GPIO_InitStruct_B8.Pin = GPIO_PIN_8;
+  GPIO_InitStruct_B8.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct_B8.Pull = GPIO_PULLDOWN;
+  GPIO_InitStruct_B8.Speed = GPIO_SPEED_FREQ_LOW;
 
-  /* Y-axis Maximum Switch */
-  GPIO_InitTypeDef GPIO_InitStruct_3 = {0};
-  GPIO_InitStruct_3.Pin = GPIO_PIN_9;
-  GPIO_InitStruct_3.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_3.Pull = GPIO_PULLDOWN;
-  GPIO_InitStruct_3.Speed = GPIO_SPEED_FREQ_LOW;
+  /* Y-max limit switch */
+  GPIO_InitTypeDef GPIO_InitStruct_A9 = {0};
+  GPIO_InitStruct_A9.Pin = GPIO_PIN_9;
+  GPIO_InitStruct_A9.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct_A9.Pull = GPIO_PULLDOWN;
+  GPIO_InitStruct_A9.Speed = GPIO_SPEED_FREQ_LOW;
 
-  /* Y-axis Minimum Switch */
-  GPIO_InitTypeDef GPIO_InitStruct_4 = {0};
-  GPIO_InitStruct_4.Pin = GPIO_PIN_7;
-  GPIO_InitStruct_4.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_4.Pull = GPIO_PULLDOWN;
-  GPIO_InitStruct_4.Speed = GPIO_SPEED_FREQ_LOW;
+  /* Y-min limit switch */
+  GPIO_InitTypeDef GPIO_InitStruct_C7 = {0};
+  GPIO_InitStruct_C7.Pin = GPIO_PIN_7;
+  GPIO_InitStruct_C7.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct_C7.Pull = GPIO_PULLDOWN;
+  GPIO_InitStruct_C7.Speed = GPIO_SPEED_FREQ_LOW;
 
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_1);
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_2);
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_3);
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct_4);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_B10);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct_B8);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_A9);
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct_C7);
 }
 
+
+/*
+ * Initialize the LED Output Pin
+ */
 void GPIO_LEDInit()
 {
-  /* Enable Port A Clock */
+  /* Enable port A clock */
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
   /* Configure LED GPIO */
-  GPIO_InitTypeDef GPIO_InitStruct_1 = {0};
-  GPIO_InitStruct_1.Pin = GPIO_PIN_8;
-  GPIO_InitStruct_1.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct_1.Pull = GPIO_NOPULL;
-  GPIO_InitStruct_1.Speed = GPIO_SPEED_FREQ_LOW;
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+  GPIO_InitStruct.Pin = GPIO_PIN_8;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
 
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_1);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 }
 
+
+/*
+ * Initialize the Analog Input Pins
+ */
 void GPIO_ADCInit()
 {
   /* Enable ADC1 */
   __ADC1_CLK_ENABLE();
   MX_ADC1_Init();
 
-  /* Configure Analog GPIO */
-  GPIO_InitTypeDef  GPIO_InitStruct;
-  GPIO_InitStruct.Pin = GPIO_PIN_0;
-  GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  /* X-axis potentiometer */
+  GPIO_InitTypeDef  GPIO_InitStruct_A0;
+  GPIO_InitStruct_A0.Pin = GPIO_PIN_0;
+  GPIO_InitStruct_A0.Mode = GPIO_MODE_ANALOG;
+  GPIO_InitStruct_A0.Pull = GPIO_NOPULL;
 
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+  /* Y-axis potentiometer */
+  GPIO_InitTypeDef  GPIO_InitStruct_A1;
+  GPIO_InitStruct_A1.Pin = GPIO_PIN_1;
+  GPIO_InitStruct_A1.Mode = GPIO_MODE_ANALOG;
+  GPIO_InitStruct_A1.Pull = GPIO_NOPULL;
+
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_A0);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct_A1);
 }
 
-int32_t ADC_GetVal(int32_t adcNum)
+
+/*
+ * Read Value from an ADC:
+ *  - Inputs(motorNum: Stepper motor identifier)
+ *  - Outputs(adcVal: ADC value from associated stepper motor)
+ */
+uint32_t ADC_GetVal(uint8_t motorNum)
 {
   char msg[6];
-  uint32_t adc_val;
+  uint32_t adcVal;
 
-  /* ADC1 Config */
+  /* ADC1 config */
   ADC_ChannelConfTypeDef sConfig;
   sConfig.Rank = 1;
-  sConfig.Channel = ADC_CHANNEL_0;
   sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
 
-  /* Assign ADC1 Channel and ADC_val Scaler */
-  if(adcNum == MOTOR_xAXIS)
+  /* Assign ADC1 channel and ADC scaler multiplier */
+  if(motorNum == MOTOR_xAXIS)
   {
-    adc_val = 1;
+    adcVal = 1;
     sConfig.Channel = ADC_CHANNEL_0;
   }
-  else if(adcNum == MOTOR_yAXIS)
+  else /* motorNum == MOTOR_yAXIS */
   {
-    adc_val = GEAR_RATIO;
+    adcVal = GEAR_RATIO;
     sConfig.Channel = ADC_CHANNEL_1;
   }
 
-  /* Config ADC1 input */
+  /* Configure ADC1 input */
   HAL_ADC_ConfigChannel(&hadc1, &sConfig);
 
-  /* Poll ADC for Measurement */
+  /* Poll ADC for measurement */
   HAL_ADC_Start(&hadc1);
   HAL_ADC_PollForConversion(&hadc1, 10);
-  adc_val = adc_val * HAL_ADC_GetValue(&hadc1);
+  adcVal = adcVal * HAL_ADC_GetValue(&hadc1);
 
-  /* Print ADC Value */
-  sprintf(msg, "%lu", adc_val);
+  /* Print ADC value */
+  sprintf(msg, "%lu", adcVal);
   USART_Transmit(&huart2, "\n\r");
   USART_Transmit(&huart2, msg);
 
-  return adc_val;
+  return adcVal;
+}
+
+
+/*
+ * Map an ADC Value to a Biased Motor Speed Value:
+ *  - Inputs(adcVal: Value from ADC)
+ *  - Outputs(motorSpeed: Mapped motor speed value)
+ */
+int32_t ADC_MotorSpeedConv(uint32_t adcVal)
+{
+  int32_t motorSpeed = 0;
+
+  /* Mapped value is centred at 0 with a dead island in the middle of the range */
+  if(adcVal < (ADC_MAX * 3) / 8)
+  {
+    motorSpeed = adcVal - (ADC_MAX * 3) / 8;
+  }
+  else if(adcVal > (ADC_MAX * 5) / 8)
+  {
+    motorSpeed = adcVal - (ADC_MAX * 5) / 8;
+  }
+
+  /* Apply scalar multiplier to mapped value */
+  return motorSpeed * MOTOR_SPEED_SCALE;
 }
 
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
