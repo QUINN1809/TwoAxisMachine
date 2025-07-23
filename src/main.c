@@ -82,6 +82,27 @@ int main(void)
     GPIO_LEDInit();
     GPIO_ADCInit();
 
+    /* ADC test */
+    while(1)
+    {
+      char msg[6];
+      uint32_t adcVal = ADC_GetVal(MOTOR_xAXIS);
+
+      /* Print ADC value */
+      sprintf(msg, "%lu", adcVal);
+      USART_Transmit(&huart2, "\n\rADC X-Axis: ");
+      USART_Transmit(&huart2, msg);
+
+      adcVal = ADC_GetVal(MOTOR_yAXIS);
+
+      /* Print ADC value */
+      sprintf(msg, "%lu", adcVal);
+      USART_Transmit(&huart2, "\n\rADC Y-Axis: ");
+      USART_Transmit(&huart2, msg);
+
+      HAL_Delay(500);
+    }
+
     while (1)
     {
       /* Update motor speed */
@@ -329,7 +350,6 @@ void GPIO_ADCInit()
  */
 uint32_t ADC_GetVal(uint8_t motorNum)
 {
-  char msg[6];
   uint32_t adcVal;
 
   /* ADC1 config */
@@ -356,11 +376,6 @@ uint32_t ADC_GetVal(uint8_t motorNum)
   HAL_ADC_Start(&hadc1);
   HAL_ADC_PollForConversion(&hadc1, 10);
   adcVal = adcVal * HAL_ADC_GetValue(&hadc1);
-
-  /* Print ADC value */
-  sprintf(msg, "%lu", adcVal);
-  USART_Transmit(&huart2, "\n\r");
-  USART_Transmit(&huart2, msg);
 
   return adcVal;
 }
