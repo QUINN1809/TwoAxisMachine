@@ -83,7 +83,7 @@ int main(void)
     GPIO_ADCInit();
 
     /* ADC test */
-    while(1)
+    while(0)
     {
       char msg[6];
       uint32_t adcVal = ADC_GetVal(MOTOR_xAXIS);
@@ -233,8 +233,22 @@ void Motor_ControlSpeed(uint8_t motorNum)
   }
 
   /* Move motor by finite number of steps */
-  int32_t motorSpeed = ADC_MotorSpeedConv(ADC_GetVal(motorNum));
+  int32_t motorSpeed = ADC_MotorSpeedConv(ADC_GetVal(motorNum), motorNum);
   uint8_t motorDir = (motorSpeed > 0) ? MOTOR_FWD : MOTOR_REV;
+
+  /* Print motor speed value */
+  char msg[12];
+  sprintf(msg, "%lu", motorSpeed);
+  if(motorNum == MOTOR_xAXIS)
+  {
+    USART_Transmit(&huart2, "\n\rMotor Y-Axis: ");
+  }
+  else
+  {
+    USART_Transmit(&huart2, "\n\rMotor X-Axis: ");
+  }
+  USART_Transmit(&huart2, msg);
+
   L6470_Run(motorNum, motorDir, abs(motorSpeed));
 }
 
@@ -263,19 +277,12 @@ void GPIO_LimitSwitchInit()
   /* Enable interrupt line */
   HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
-  /* X-max limit switch */
+  /* Y-min limit switch */
   GPIO_InitTypeDef GPIO_InitStruct_B10 = {0};
   GPIO_InitStruct_B10.Pin = GPIO_PIN_10;
   GPIO_InitStruct_B10.Mode = GPIO_MODE_IT_FALLING;
   GPIO_InitStruct_B10.Pull = GPIO_PULLDOWN;
   GPIO_InitStruct_B10.Speed = GPIO_SPEED_FREQ_LOW;
-
-  /* X-min limit switch */
-  GPIO_InitTypeDef GPIO_InitStruct_B8 = {0};
-  GPIO_InitStruct_B8.Pin = GPIO_PIN_8;
-  GPIO_InitStruct_B8.Mode = GPIO_MODE_IT_FALLING;
-  GPIO_InitStruct_B8.Pull = GPIO_PULLDOWN;
-  GPIO_InitStruct_B8.Speed = GPIO_SPEED_FREQ_LOW;
 
   /* Y-max limit switch */
   GPIO_InitTypeDef GPIO_InitStruct_A9 = {0};
@@ -284,7 +291,14 @@ void GPIO_LimitSwitchInit()
   GPIO_InitStruct_A9.Pull = GPIO_PULLDOWN;
   GPIO_InitStruct_A9.Speed = GPIO_SPEED_FREQ_LOW;
 
-  /* Y-min limit switch */
+  /* X-min limit switch */
+  GPIO_InitTypeDef GPIO_InitStruct_B8 = {0};
+  GPIO_InitStruct_B8.Pin = GPIO_PIN_8;
+  GPIO_InitStruct_B8.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct_B8.Pull = GPIO_PULLDOWN;
+  GPIO_InitStruct_B8.Speed = GPIO_SPEED_FREQ_LOW;
+
+  /* X-max limit switch */
   GPIO_InitTypeDef GPIO_InitStruct_C7 = {0};
   GPIO_InitStruct_C7.Pin = GPIO_PIN_7;
   GPIO_InitStruct_C7.Mode = GPIO_MODE_IT_FALLING;
@@ -356,18 +370,7 @@ uint32_t ADC_GetVal(uint8_t motorNum)
   ADC_ChannelConfTypeDef sConfig;
   sConfig.Rank = 1;
   sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
-
-  /* Assign ADC1 channel and ADC scaler multiplier */
-  if(motorNum == MOTOR_xAXIS)
-  {
-    adcVal = 1;
-    sConfig.Channel = ADC_CHANNEL_0;
-  }
-  else /* motorNum == MOTOR_yAXIS */
-  {
-    adcVal = GEAR_RATIO;
-    sConfig.Channel = ADC_CHANNEL_1;
-  }
+  sConfig.Channel = (motorNum == MOTOR_xAXIS) ? ADC_CHANNEL_0 : ADC_CHANNEL_1;
 
   /* Configure ADC1 input */
   HAL_ADC_ConfigChannel(&hadc1, &sConfig);
@@ -375,7 +378,7 @@ uint32_t ADC_GetVal(uint8_t motorNum)
   /* Poll ADC for measurement */
   HAL_ADC_Start(&hadc1);
   HAL_ADC_PollForConversion(&hadc1, 10);
-  adcVal = adcVal * HAL_ADC_GetValue(&hadc1);
+  adcVal = HAL_ADC_GetValue(&hadc1);
 
   return adcVal;
 }
@@ -386,7 +389,7 @@ uint32_t ADC_GetVal(uint8_t motorNum)
  *  - Inputs(adcVal: Value from ADC)
  *  - Outputs(motorSpeed: Mapped motor speed value)
  */
-int32_t ADC_MotorSpeedConv(uint32_t adcVal)
+int32_t ADC_MotorSpeedConv(uint32_t adcVal, uint8_t motorNum)
 {
   int32_t motorSpeed = 0;
 
@@ -401,7 +404,8 @@ int32_t ADC_MotorSpeedConv(uint32_t adcVal)
   }
 
   /* Apply scalar multiplier to mapped value */
-  return motorSpeed * MOTOR_SPEED_SCALE;
+  uint8_t speedScale = (motorNum == MOTOR_xAXIS) ? MOTOR_SPEED_SCALE : MOTOR_SPEED_SCALE * GEAR_RATIO;
+  return motorSpeed * speedScale;
 }
 
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/

@@ -5,7 +5,7 @@
 #include <stdbool.h>
 
 #define STATUS_BUSY_MASK    0x0002
-#define GEAR_RATIO          42
+#define GEAR_RATIO          8 //42
 
 #define NUM_SWITCHES        4
 #define NUM_MOTORS          2
@@ -15,8 +15,8 @@
 
 #define ADC_MAX             0xFFF
 
-#define MOTOR_STEP          2000
-#define MOTOR_SPEED_SCALE   1
+#define MOTOR_STEP          4000
+#define MOTOR_SPEED_SCALE   3
 
 typedef enum{
   SW_xMAX=0,
@@ -39,6 +39,6 @@ void GPIO_LEDInit(void);
 void GPIO_ADCInit(void);
 
 uint32_t ADC_GetVal(uint8_t adcNum);
-int32_t ADC_MotorSpeedConv(uint32_t adcVal);
+int32_t ADC_MotorSpeedConv(uint32_t adcVal, uint8_t motorNum);
 
 #endif
